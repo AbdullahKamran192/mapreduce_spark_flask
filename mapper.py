@@ -20,15 +20,15 @@ for fields in csv.reader(sys.stdin):
     house_type = fields[4]
     old_new = fields[5]
     tenure_duration = fields[6]
-    building_number = fields[7]
-    unit_number = fields[8]
-    street = fields[9]
+    building_number = fields[7]   # not required
+    unit_number = fields[8] # not required
+    street = fields[9] # not required
     locality = fields[10]
     town = fields[11]
     district = fields[12]
     county = fields[13]
     category = fields[14]
-    record_changes = fields[15]
+    record_changes = fields[15] # not required
 
     #print(f"id: {id}, house value: {house_value}, date: {date_time}, postcode: {postcode}, house type: {house_type}, old_new: {old_new}, town: {town}, county: {county}")
 
@@ -57,6 +57,8 @@ for fields in csv.reader(sys.stdin):
 
 print("==================================")
 
+print("Revenue per date: \n")
+
 # Ordered by date
 dates_sold_revenue_ordered = OrderedDict(sorted(dates_sold_revenue.items(), key=lambda x: parse(x[0])))
 
@@ -66,6 +68,35 @@ for x in dates_sold_revenue_ordered:
 
 
 print("------------------------------------")
+
+revenue_per_month={}
+
+print("Reveunue per month")
+
+for k,v in dates_sold_revenue_ordered.items():
+    k_to_date = datetime.strptime(k, "%Y-%m-%d %H:%M")
+    month = k_to_date.month
+
+    if month in revenue_per_month:
+        revenue_per_month[month] += v
+    else:
+        revenue_per_month[month] = v
+
+
+# print revenue per month
+for month in revenue_per_month:
+    value = '{:,}'.format(revenue_per_month[month])
+    print("month: ", month, "revenue: ", value)
+
+
+
+
+
+print("------------------------------------")
+
+
+print("Quantity per date: \n")
+
 
 dates_sold_quantity_ordered = OrderedDict(sorted(dates_sold_quantity.items(), key=lambda x: parse(x[0])))
 
