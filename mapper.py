@@ -9,15 +9,6 @@ from collections import OrderedDict
 from dateutil.parser import parse
 
 
-def calculate_weight(avg_value, min_avg_value, max_avg_value):
-    if max_avg_value == min_avg_value:
-        return 3.0
-
-    weight = 1 + 4 * ((avg_value - min_avg_value) / (max_avg_value - min_avg_value))
-
-    return weight
-
-
 
 
 
