@@ -83,6 +83,8 @@ output = {
     "total_sold_revenue": total_sold_revenue
 }
 
+#print(json.dumps(output, indent=4, sort_keys=True))
+
 print(f"statistics\t{json.dumps(output)}")
 
 

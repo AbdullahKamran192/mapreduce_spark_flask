@@ -45,7 +45,9 @@ county_statistics = {}
 postcode_districts_statistics = {}
 
 weights = {
-    "national_weight": 1 
+    "national_weight": 1,
+    "county_weights": {},
+    "postcode_weights": {}
 }
 
 for line in sys.stdin:
@@ -131,12 +133,17 @@ for house_type in house_types:
 
 for county, stats in county_statistics.items():
     if county not in weights:
-        weights[county] = {}
+        weights["county_weights"][county] = {}
 
-    weights[county]["local_revenue_weight"] = calculate_weight(stats["total_revenue"], lowest_county_revenue, highest_county_revenue)
-    weights[county]["local_quantity_weight"] = calculate_weight(stats["total_quantity"], lowest_county_quantity, highest_county_quantity)
+    weights["county_weights"][county]["local_total_sold_revenue"] = stats["total_revenue"]
+    weights["county_weights"][county]["local_total_sold_quantity"] = stats["total_quantity"]
+    weights["county_weights"][county]["local_house_type_quantity"] = stats["house_types"]
 
-    weights[county]["local_house_type_weight"] = {}
+
+    weights["county_weights"][county]["local_revenue_weight"] = calculate_weight(stats["total_revenue"], lowest_county_revenue, highest_county_revenue)
+    weights["county_weights"][county]["local_quantity_weight"] = calculate_weight(stats["total_quantity"], lowest_county_quantity, highest_county_quantity)
+
+    weights["county_weights"][county]["local_house_type_weight"] = {}
 
     for house_type in house_types:
 
@@ -145,17 +152,32 @@ for county, stats in county_statistics.items():
         min_quantity_type = county_house_type_min_max[house_type]["min"]
         max_quantity_type = county_house_type_min_max[house_type]["max"]
 
-        weights[county]["local_house_type_weight"][house_type] = calculate_weight(quantity, min_quantity_type, max_quantity_type)
+        weights["county_weights"][county]["local_house_type_weight"][house_type] = calculate_weight(quantity, min_quantity_type, max_quantity_type)
 
 
 for postcode_district, stats in postcode_districts_statistics.items():
     if postcode_district not in weights:
-        weights[postcode_district] = {}
+        weights["postcode_weights"][postcode_district] = {}
 
-    weights[postcode_district]["local_revenue_weight"] = calculate_weight(stats["total_revenue"], lowest_postcode_district_revenue, highest_postcode_district_revenue)
-    weights[postcode_district]["local_quantity_weight"] = calculate_weight(stats["total_quantity"], lowest_postcode_district_quantity, highest_postcode_district_quantity)
+    weights["postcode_weights"][postcode_district]["local_total_sold_revenue"] = stats["total_revenue"]
+    weights["postcode_weights"][postcode_district]["local_total_sold_quantity"] = stats["total_quantity"]
+    weights["postcode_weights"][postcode_district]["local_house_type_quantity"] = stats["house_types"]
 
-    weights[postcode_district]["local_house_type_weights"] = {}
+
+
+    weights["postcode_weights"][postcode_district]["local_revenue_weight"] = calculate_weight(stats["total_revenue"], lowest_postcode_district_revenue, highest_postcode_district_revenue)
+    weights["postcode_weights"][postcode_district]["local_quantity_weight"] = calculate_weight(stats["total_quantity"], lowest_postcode_district_quantity, highest_postcode_district_quantity)
+
+    weights["postcode_weights"][postcode_district]["local_house_type_weight"] = {}
+
+    for house_type in house_types:
+
+        quantity = stats["house_types"][house_type]
+
+        min_quantity_type = postcode_district_house_type_min_max[house_type]["min"]
+        max_quantity_type = postcode_district_house_type_min_max[house_type]["max"]
+
+        weights["postcode_weights"][postcode_district]["local_house_type_weight"][house_type] = calculate_weight(quantity, min_quantity_type, max_quantity_type)
 
 
 
@@ -194,5 +216,53 @@ weights = {
         ...
     }
 }
+
+"""
+
+"""
+====================== REDUCE PHASE ======================
+{
+    "county_weights": {
+        "ESSEX": {
+            "local_house_type_weight": {
+                "D": 3.0,
+                "F": 3.0,
+                "O": 3.0,
+                "S": 3.0,
+                "T": 3.0
+            },
+            "local_quantity_weight": 3.0,
+            "local_revenue_weight": 3.0
+        }
+    },
+    "national_weight": 1,
+    "postcode_weights": {
+        "CO13": {
+            "local_house_type_weight": {
+                "D": 5.0,
+                "F": 3.0,
+                "O": 3.0,
+                "S": 3.0,
+                "T": 1.0
+            },
+            "local_quantity_weight": 3.0,
+            "local_revenue_weight": 1.0
+        },
+        "IG10": {
+            "local_house_type_weight": {
+                "D": 1.0,
+                "F": 3.0,
+                "O": 3.0,
+                "S": 3.0,
+                "T": 5.0
+            },
+            "local_quantity_weight": 3.0,
+            "local_revenue_weight": 5.0
+        }
+    },
+    "total_sold_quantity": 2,
+    "total_sold_revenue": 930000
+}
+
 
 """
