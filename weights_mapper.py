@@ -10,6 +10,12 @@ from collections import OrderedDict
 from dateutil.parser import parse
 
 
+
+example_user_price_input = 500000
+similar_price_factor = 0.1 # 10 %
+
+
+
 county_statistics = {}
 postcode_district_statistics = {}
 total_sold_quantity = 0
@@ -25,15 +31,20 @@ for fields in csv.reader(sys.stdin):
     house_type = fields[4]
     old_new = fields[5]
     tenure_duration = fields[6]
-    building_number = fields[7]   # not required
-    unit_number = fields[8] # not required
-    street = fields[9] # not required
-    locality = fields[10]
-    town = fields[11]
-    district = fields[12]
+    building_number = fields[7]   # not required. irrelevant
+    unit_number = fields[8] # not required. irrelevant
+    street = fields[9] # not required.
+    locality = fields[10] # not used. redundant
+    town = fields[11] # not used. redundant
+    district = fields[12] # not used as their not specific like postcode_districts.
     county = fields[13]
     category = fields[14]
-    record_changes = fields[15] # not required
+    record_changes = fields[15] # not required. irrelevant
+
+    if fields[16]:
+        total_county_properties = int(fields[16])
+    else:
+        total_county_properties = None
 
     total_sold_quantity += 1
     total_sold_revenue += house_value
@@ -44,6 +55,7 @@ for fields in csv.reader(sys.stdin):
         postcode_district_statistics[postcode_district] = {
             "total_revenue": 0,
             "total_quantity": 0,
+            "similar_priced_houses": 0,
             "house_types": {
                 "D": 0,
                 "S": 0,
@@ -60,8 +72,10 @@ for fields in csv.reader(sys.stdin):
 
     if county not in county_statistics:
         county_statistics[county] = {
+            "total_properties": total_county_properties,
             "total_revenue": 0,
             "total_quantity": 0,
+            "similar_priced_houses": 0,
             "house_types": {
                 "D": 0,
                 "S": 0,
@@ -74,6 +88,17 @@ for fields in csv.reader(sys.stdin):
     county_statistics[county]["total_revenue"] += house_value
     county_statistics[county]["total_quantity"] += 1
     county_statistics[county]["house_types"][house_type] += 1
+
+    # similarly priced homes county add
+    high = example_user_price_input + (example_user_price_input * similar_price_factor)
+    low = example_user_price_input - (example_user_price_input * similar_price_factor)
+
+
+    if house_value > low and house_value < high:
+        county_statistics[county]["similar_priced_houses"] += 1
+        postcode_district_statistics[postcode_district]["similar_priced_houses"] += 1
+
+
 
 
 output = {

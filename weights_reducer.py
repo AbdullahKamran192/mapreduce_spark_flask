@@ -17,12 +17,15 @@ def find_min_max_factor(county_statistics, factor):
     for county, stats in county_statistics.items():
 
         match factor:
-            case 'total_revenue' | 'total_quantity':
+            case 'total_revenue' | 'total_quantity' | 'similar_priced_houses' | 'revenue_per_property' | 'average_quantity_property_sold':
                 value = stats[factor]
             case "D" | "S" | "T" | "F" | "O":
                 value = stats["house_types"][factor]
             case _:
                 return "unkown"
+
+        if value is None:
+            continue
 
 
         if highest_factor_county is None or value > highest_value:
@@ -36,7 +39,7 @@ def find_min_max_factor(county_statistics, factor):
     return(lowest_factor_county, highest_factor_county)
 
 
-print("====================== REDUCE PHASE ======================")
+#print("====================== REDUCE PHASE ======================")
 
 
 total_sold_quantity = 0
@@ -65,6 +68,7 @@ for line in sys.stdin:
         else:
             county_statistics[county]["total_revenue"] += value["total_revenue"]
             county_statistics[county]["total_quantity"] += value["total_quantity"]
+            county_statistics[county]["similar_priced_houses"] += value["similar_priced_houses"]
 
             for house_type, quantity in value["house_types"].items():
                 county_statistics[county]["house_types"][house_type] += quantity
@@ -76,6 +80,7 @@ for line in sys.stdin:
         else:
             postcode_districts_statistics[district]["total_revenue"] += value["total_revenue"]
             postcode_districts_statistics[district]["total_quantity"] += value["total_quantity"]
+            postcode_districts_statistics[district]["similar_priced_houses"] += value["similar_priced_houses"]
 
             for house_type, quantity in value["house_types"].items():
                 postcode_districts_statistics[district]["house_types"][house_type] += quantity
@@ -89,23 +94,45 @@ weights["total_sold_quantity"] = total_sold_quantity
 weights["total_sold_revenue"] = total_sold_revenue
 
 
-(lowest_revenue_county_name, highest_revenue_county_name) = find_min_max_factor(county_statistics, "total_revenue")
-(lowest_quantity_county_name, highest_quantity_county_name) = find_min_max_factor(county_statistics, "total_quantity")
+for county, stats in county_statistics.items():
+    total_properties = stats["total_properties"]
+
+    if total_properties and total_properties > 0:
+        stats["revenue_per_property"] = stats["total_revenue"] / total_properties
+
+        stats["average_quantity_property_sold"] = stats["total_quantity"] /total_properties
+    else:
+        stats["revenue_per_property"] = None
+        stats["average_quantity_property_sold"] = None
+
+
+
+
+(lowest_revenue_county_name, highest_revenue_county_name) = find_min_max_factor(county_statistics, "revenue_per_property")
+(lowest_quantity_county_name, highest_quantity_county_name) = find_min_max_factor(county_statistics, "average_quantity_property_sold")
 (lowest_revenue_postcode_district_name, highest_revenue_postcode_district_name) = find_min_max_factor(postcode_districts_statistics, "total_revenue")
 (lowest_quantity_postcode_district_name, highest_quantity_postcode_district_name) = find_min_max_factor(postcode_districts_statistics, "total_quantity")
+(lowest_similar_county_name, highest_similar_county_name) = find_min_max_factor(county_statistics, "similar_priced_houses")
+(lowest_similar_postcode_name, highest_similar_postcode_name) = find_min_max_factor(postcode_districts_statistics, "similar_priced_houses")
 
     
 
-lowest_county_revenue = county_statistics[lowest_revenue_county_name]["total_revenue"]
-highest_county_revenue = county_statistics[highest_revenue_county_name]["total_revenue"]
+lowest_county_revenue = county_statistics[lowest_revenue_county_name]["revenue_per_property"]
+highest_county_revenue = county_statistics[highest_revenue_county_name]["revenue_per_property"]
 lowest_postcode_district_revenue = postcode_districts_statistics[lowest_revenue_postcode_district_name]["total_revenue"]
 highest_postcode_district_revenue = postcode_districts_statistics[highest_revenue_postcode_district_name]["total_revenue"]
 
 
-lowest_county_quantity = county_statistics[lowest_quantity_county_name]["total_quantity"]
-highest_county_quantity = county_statistics[highest_quantity_county_name]["total_quantity"]
+lowest_county_quantity = county_statistics[lowest_quantity_county_name]["average_quantity_property_sold"]
+highest_county_quantity = county_statistics[highest_quantity_county_name]["average_quantity_property_sold"]
 lowest_postcode_district_quantity = postcode_districts_statistics[lowest_quantity_postcode_district_name]["total_quantity"]
 highest_postcode_district_quantity = postcode_districts_statistics[highest_quantity_postcode_district_name]["total_quantity"]
+
+lowest_county_similar = county_statistics[lowest_similar_county_name]["similar_priced_houses"]
+highest_county_similar = county_statistics[highest_similar_county_name]["similar_priced_houses"]
+
+lowest_postcode_similar = postcode_districts_statistics[lowest_similar_postcode_name]["similar_priced_houses"]
+highest_postcode_similar = postcode_districts_statistics[highest_similar_postcode_name]["similar_priced_houses"]
 
 
 house_types = ["D", "S", "T", "F", "O"]
@@ -132,16 +159,36 @@ for house_type in house_types:
 
 
 for county, stats in county_statistics.items():
-    if county not in weights:
+    if county not in weights["county_weights"]:
         weights["county_weights"][county] = {}
 
     weights["county_weights"][county]["local_total_sold_revenue"] = stats["total_revenue"]
     weights["county_weights"][county]["local_total_sold_quantity"] = stats["total_quantity"]
     weights["county_weights"][county]["local_house_type_quantity"] = stats["house_types"]
+    weights["county_weights"][county]["local_similar_priced_houses"] = stats["similar_priced_houses"]
+    weights["county_weights"][county]["local_total_properties"] = stats["total_properties"]
+    weights["county_weights"][county]["local_revenue_per_property"] = stats["revenue_per_property"]
+    weights["county_weights"][county]["local_average_quantity_property_sold"] = stats["average_quantity_property_sold"]
+
+    if stats["revenue_per_property"] is not None:
+        weights["county_weights"][county]["local_revenue_weight"] = calculate_weight(
+            stats["revenue_per_property"], lowest_county_revenue, highest_county_revenue
+        )
+
+        weights["county_weights"][county]["local_quantity_weight"] = calculate_weight(
+            stats["average_quantity_property_sold"], lowest_county_quantity, highest_county_quantity
+        )
+    else:
+        weights["county_weights"][county]["local_revenue_weight"] = 1
+        weights["county_weights"][county]["local_quantity_weight"] = 1
 
 
-    weights["county_weights"][county]["local_revenue_weight"] = calculate_weight(stats["total_revenue"], lowest_county_revenue, highest_county_revenue)
-    weights["county_weights"][county]["local_quantity_weight"] = calculate_weight(stats["total_quantity"], lowest_county_quantity, highest_county_quantity)
+
+    weights["county_weights"][county]["local_similar_priced_houses_weight"] = calculate_weight(
+        stats["similar_priced_houses"],
+        lowest_county_similar,
+        highest_county_similar
+    )
 
     weights["county_weights"][county]["local_house_type_weight"] = {}
 
@@ -153,20 +200,24 @@ for county, stats in county_statistics.items():
         max_quantity_type = county_house_type_min_max[house_type]["max"]
 
         weights["county_weights"][county]["local_house_type_weight"][house_type] = calculate_weight(quantity, min_quantity_type, max_quantity_type)
+        
 
 
 for postcode_district, stats in postcode_districts_statistics.items():
-    if postcode_district not in weights:
+    if postcode_district not in weights["postcode_weights"]:
         weights["postcode_weights"][postcode_district] = {}
 
     weights["postcode_weights"][postcode_district]["local_total_sold_revenue"] = stats["total_revenue"]
     weights["postcode_weights"][postcode_district]["local_total_sold_quantity"] = stats["total_quantity"]
     weights["postcode_weights"][postcode_district]["local_house_type_quantity"] = stats["house_types"]
+    weights["postcode_weights"][postcode_district]["local_similar_priced_houses"] = stats["similar_priced_houses"]
 
 
 
     weights["postcode_weights"][postcode_district]["local_revenue_weight"] = calculate_weight(stats["total_revenue"], lowest_postcode_district_revenue, highest_postcode_district_revenue)
     weights["postcode_weights"][postcode_district]["local_quantity_weight"] = calculate_weight(stats["total_quantity"], lowest_postcode_district_quantity, highest_postcode_district_quantity)
+
+    weights["postcode_weights"][postcode_district]["local_similar_priced_houses_weight"] = calculate_weight(stats["similar_priced_houses"], lowest_postcode_similar, highest_postcode_similar)
 
     weights["postcode_weights"][postcode_district]["local_house_type_weight"] = {}
 
@@ -181,7 +232,7 @@ for postcode_district, stats in postcode_districts_statistics.items():
 
 
 
-print(json.dumps(weights, indent=4, sort_keys=True))
+print(f"weights\t{json.dumps(weights)}")
 
 """
 weights = {
