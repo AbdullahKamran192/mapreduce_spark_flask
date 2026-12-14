@@ -11,8 +11,13 @@ from dateutil.parser import parse
 
 
 
-example_user_price_input = 500000
 similar_price_factor = 0.1 # 10 %
+
+with open("user_inputs.json", "r") as file:
+    user_inputs = json.load(file)
+
+
+example_user_price_input = user_inputs["value"]
 
 
 
@@ -114,7 +119,7 @@ print(f"statistics\t{json.dumps(output)}")
 
 
 """
-"similar_priced_properties" very high
+Expected output
 
 
 statistics = {

@@ -2,18 +2,21 @@ import sys
 import csv
 import json
 
-example_test_user_inputs = {
-    "value": 500000,
-    "house_type": 'D',
-    "postcode": "GU1 5RF",
-    "county": "SURREY"
-}
+# example_test_user_inputs = {
+#     "value": 500000,
+#     "house_type": 'D',
+#     "postcode": "GU1 5RF",
+#     "county": "SURREY"
+# }
+
+with open("user_inputs.json", "r") as file:
+    provided_user_inputs = json.load(file) 
 
 date_statistics = {}
 similar_price_factor = 0.1
-similar_price_house_high = (example_test_user_inputs["value"] * similar_price_factor) + example_test_user_inputs["value"]
-similar_price_house_low = example_test_user_inputs["value"] - (example_test_user_inputs["value"] * similar_price_factor)
-user_postcode_district = example_test_user_inputs["postcode"].partition(" ")[0]
+similar_price_house_high = (provided_user_inputs["value"] * similar_price_factor) + provided_user_inputs["value"]
+similar_price_house_low = provided_user_inputs["value"] - (provided_user_inputs["value"] * similar_price_factor)
+user_postcode_district = provided_user_inputs["postcode"].partition(" ")[0]
 
 
 for fields in csv.reader(sys.stdin):
@@ -51,11 +54,11 @@ for fields in csv.reader(sys.stdin):
     date_statistics[date_sold]["national_quantity"] += 1
 
 
-    if county == example_test_user_inputs["county"]:
+    if county == provided_user_inputs["county"]:
         date_statistics[date_sold]["county_revenue"] += house_value
         date_statistics[date_sold]["county_quantity"] += 1
 
-        if house_type == example_test_user_inputs["house_type"]:
+        if house_type == provided_user_inputs["house_type"]:
             date_statistics[date_sold]["county_house_type_quantity"] += 1
 
         if house_value > similar_price_house_low and house_value < similar_price_house_high:
@@ -67,7 +70,7 @@ for fields in csv.reader(sys.stdin):
         date_statistics[date_sold]["postcode_revenue"] += house_value
         date_statistics[date_sold]["postcode_quantity"] += 1
 
-        if house_type == example_test_user_inputs["house_type"]:
+        if house_type == provided_user_inputs["house_type"]:
             date_statistics[date_sold]["postcode_house_type_quantity"] += 1
 
         if house_value > similar_price_house_low and house_value < similar_price_house_high:
