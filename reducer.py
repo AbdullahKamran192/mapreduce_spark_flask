@@ -139,63 +139,35 @@ for date, stats in date_statistics.items():
         )
     }
 
-
-# sort the normalised_date_statistics in date order ascending
-
-normalised_date_statistics_ordered = OrderedDict(sorted(normalised_date_statistics.items(), key=lambda x: parse(x[0])))
-
 # ============= Sum up the 7 days normalisations into 52 weeks ================
 
-# find the first and last date in the dataset.
-start_date = datetime.strptime(min(normalised_date_statistics_ordered), '%Y-%m-%d %H:%M')
-end_date = datetime.strptime(max(normalised_date_statistics_ordered), '%Y-%m-%d %H:%M')
-
-delta = timedelta(days=1) # iteration interval will be per date
-
-# stores the start of each normalised week and a counter which tells program
-# when to start the next week (next 7 days)
-week_start_date = start_date
-week_day_counter = 1
+# convert the daily scores normalisation to weekly using isocalendar
 
 normalised_week_statistics = {}
-normalised_week_statistics[start_date] = 0
 
-while (start_date <= end_date):
-    # iterate 7 days (1 week) and sum daily scores
-    # may need to convert date to string format to check key, stats in normalised_date_statistics
-    # if date (of week) doesn't exist, simply ignore. So a week can be a sum of only a few days and not 7 days
-    # store the sum values in the normalised_week_statistics with key being start of week date.
+for date, date_stats in normalised_date_statistics.items():
 
-    date_string = start_date.strftime('%Y-%m-%d %H:%M')
+    week_number = datetime.strptime(date, "%Y-%m-%d %H:%M").isocalendar()[1]
 
-    if date_string in normalised_date_statistics_ordered:
-        date_stats = normalised_date_statistics_ordered[date_string]
+    if week_number not in normalised_week_statistics:
+        normalised_week_statistics[week_number] = 0
 
-        normalised_week_statistics[week_start_date] += sum(date_stats.values())
-
-    start_date += delta
+    normalised_week_statistics[week_number] += sum(date_stats.values())
 
 
-    if week_day_counter == 7:
-        # start new week
-        week_day_counter = 1
-        week_start_date = start_date
+# sort the normalised_week_statistics by week
 
-        if start_date <= end_date:
-            normalised_week_statistics[week_start_date] = 0
-    else:
-        week_day_counter += 1
-
+normalised_week_statistics = OrderedDict(sorted(normalised_week_statistics.items(), key=lambda item: item[0]))
 
 
 # convert the decimal long scores into short real numbers easy for user to read and understand
-# for week, score in normalised_week_statistics.items():
-#     normalised_week_statistics[week] = round(score * 100, 2)
-#     print(week, round(score * 100, 2))
+
+for week, score in normalised_week_statistics.items():
+    normalised_week_statistics[week] = round(score * 100, 2)
 
 
 
-# # Visualise the results
+# Visualise the results
 
 # weeks = list(normalised_week_statistics.keys())
 # scores = list(normalised_week_statistics.values())
@@ -204,10 +176,7 @@ while (start_date <= end_date):
 # plt.bar(weeks,scores)
 # plt.show()
 
-final_week_statistics = {}
 
-for week, score in normalised_week_statistics.items():
-    string_date = week.strftime("%Y-%m-%d")
-    final_week_statistics[string_date] = score
 
-print(json.dumps(final_week_statistics))
+
+print(json.dumps(normalised_week_statistics))
